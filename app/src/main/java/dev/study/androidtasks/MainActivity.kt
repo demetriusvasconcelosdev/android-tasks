@@ -31,5 +31,31 @@ class MainActivity : Activity() {
         }
         setContentView(ScrollView(this).apply { addView(page) })
         label("Minhas tarefas")
+
+        val prefs = getSharedPreferences("tasks", MODE_PRIVATE)
+        val items = JSONArray(prefs.getString("list", "[]"))
+        fun refresh() {
+            prefs.edit().putString("list", items.toString()).apply()
+            page.removeAllViews()
+            label("Minhas tarefas")
+            val title = field("Tarefa")
+            action("Adicionar") {
+                val name = title.text.toString().trim()
+                if (name.isNotEmpty()) {
+                    items.put(JSONObject().put("name", name).put("done", false))
+                    refresh()
+                }
+            }
+            for (i in 0 until items.length()) {
+                val item = items.getJSONObject(i)
+                page.addView(CheckBox(this).apply {
+                    text = item.getString("name")
+                    isChecked = item.getBoolean("done")
+                    setOnCheckedChangeListener { _, done -> item.put("done", done); refresh() }
+                })
+                action("Remover") { items.remove(i); refresh() }
+            }
+        }
+        refresh()
     }
 }
