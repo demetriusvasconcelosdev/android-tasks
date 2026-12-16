@@ -1,13 +1,10 @@
 package dev.study.androidtasks
 
+import dev.study.androidtasks.domain.*
+
 import android.app.Activity
 import android.os.Bundle
 import android.widget.*
-import android.graphics.BitmapFactory
-import org.json.JSONArray
-import org.json.JSONObject
-import java.net.URL
-import java.net.URLEncoder
 
 class MainActivity : Activity() {
     private lateinit var page: LinearLayout
@@ -33,25 +30,26 @@ class MainActivity : Activity() {
         label("Minhas tarefas")
 
         val prefs = getSharedPreferences("tasks", MODE_PRIVATE)
-        val items = JSONArray(prefs.getString("list", "[]"))
+        val store = dev.study.androidtasks.data.TaskStore(prefs)
+        val items = store.read()
         fun refresh() {
-            prefs.edit().putString("list", items.toString()).apply()
+            store.save(items)
             page.removeAllViews()
             label("Minhas tarefas")
             val title = field("Tarefa")
             action("Adicionar") {
                 val name = title.text.toString().trim()
                 if (name.isNotEmpty()) {
-                    items.put(JSONObject().put("name", name).put("done", false))
+                    items.add(name)
                     refresh()
                 }
             }
-            for (i in 0 until items.length()) {
-                val item = items.getJSONObject(i)
+            for (i in 0 until items.size) {
+                val item = items[i]
                 page.addView(CheckBox(this).apply {
-                    text = item.getString("name")
-                    isChecked = item.getBoolean("done")
-                    setOnCheckedChangeListener { _, done -> item.put("done", done); refresh() }
+                    text = item.name
+                    isChecked = item.done
+                    setOnCheckedChangeListener { _, done -> items.complete(i, done); refresh() }
                 })
                 action("Remover") { items.remove(i); refresh() }
             }
